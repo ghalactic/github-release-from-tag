@@ -71523,7 +71523,7 @@ function compilePattern(pattern) {
   if (!pattern._compiled) {
     const before = (pattern.atBreak ? "[\\r\\n][\\t ]*" : "") + (pattern.before ? "(?:" + pattern.before + ")" : "");
     pattern._compiled = new RegExp(
-      (pattern.beforeNode ? "^" : before ? "(" + before + ")" : "") + (/[$()*+.?[\\\]^{|}]/.test(pattern.character) ? "\\" : "") + pattern.character + (pattern.afterNode ? "$" : pattern.after ? "(?:" + pattern.after + ")" : ""),
+      (pattern.beforeNode ? "^" : before ? "(" + before + ")" : "") + (/[$()*+.?[\\\]^{|}]/.test(pattern.character) ? "\\" : "") + pattern.character + (pattern.afterNode ? "$" : pattern.after ? "(?=" + pattern.after + ")" : ""),
       pattern.unicode ? "gu" : "g"
     );
   }
@@ -71622,7 +71622,9 @@ function safe(state, input, config) {
     while (match3 = expression.exec(subject)) {
       const before = Boolean(pattern.before || pattern.atBreak);
       const after = Boolean(pattern.after);
-      const position2 = from + match3.index + (before ? match3[1].length : 0);
+      const character = match3.index + (before ? match3[1].length : 0);
+      const position2 = from + character;
+      expression.lastIndex = Math.max(character, match3.index + 1);
       if (own6.call(infos, position2)) {
         if (infos[position2].before && !before) {
           infos[position2].before = false;
