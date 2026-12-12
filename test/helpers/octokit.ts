@@ -1,4 +1,3 @@
-import { RestEndpointMethodTypes } from "@octokit/action";
 import { Octokit } from "octokit";
 import { getDiscussionNumberByUrl } from "../../src/discussion.js";
 import { AssetData, ReleaseData } from "../../src/type/octokit.js";
@@ -208,7 +207,7 @@ export async function getReleaseByTag(tag: string): Promise<ReleaseData> {
 
   for await (const { data: tags } of pages) {
     for (const data of tags) {
-      if (data.tag_name === tag) return data;
+      if (data.tag_name === tag) return data as ReleaseData;
     }
   }
 
@@ -262,7 +261,7 @@ export async function listAnnotationsByWorkflowRun(
   return octokit.paginate(octokit.rest.checks.listAnnotations, {
     owner,
     repo,
-    check_run_id: checkRuns[0].id,
+    check_run_id: Number(checkRuns[0].id),
   });
 }
 
@@ -314,23 +313,27 @@ export async function waitForCompletedTagWorkflowRun(
   }
 }
 
-export type AnnotationData =
-  OctokitChecks["listAnnotations"]["response"]["data"][number];
-export type CommitData = OctokitGit["createCommit"]["response"]["data"];
-export type FileContentsData =
-  OctokitRepos["createOrUpdateFileContents"]["response"]["data"];
+export type AnnotationData = EndpointData<
+  OctokitChecks["listAnnotations"]
+>[number];
+export type CommitData = EndpointData<OctokitGit["createCommit"]>;
+export type FileContentsData = EndpointData<
+  OctokitRepos["createOrUpdateFileContents"]
+>;
 export type ReactionGroupData = {
   content: string;
   reactors: {
     totalCount: number;
   };
 };
-export type RefData = OctokitGit["createRef"]["response"]["data"];
-export type TagData = OctokitGit["createTag"]["response"]["data"];
-export type WorkflowRunData =
-  OctokitActions["getWorkflowRun"]["response"]["data"];
+export type RefData = EndpointData<OctokitGit["createRef"]>;
+export type TagData = EndpointData<OctokitGit["createTag"]>;
+export type WorkflowRunData = EndpointData<OctokitActions["getWorkflowRun"]>;
 
-type OctokitActions = RestEndpointMethodTypes["actions"];
-type OctokitChecks = RestEndpointMethodTypes["checks"];
-type OctokitGit = RestEndpointMethodTypes["git"];
-type OctokitRepos = RestEndpointMethodTypes["repos"];
+type EndpointData<T extends (...args: never[]) => Promise<{ data: unknown }>> =
+  Awaited<ReturnType<T>>["data"];
+
+type OctokitActions = Octokit["rest"]["actions"];
+type OctokitChecks = Octokit["rest"]["checks"];
+type OctokitGit = Octokit["rest"]["git"];
+type OctokitRepos = Octokit["rest"]["repos"];
