@@ -70149,25 +70149,29 @@ function encodeInfo(outside, inside, marker) {
 
 // node_modules/mdast-util-to-markdown/lib/util/html-kind.js
 function htmlKind(value) {
-  if (value.charCodeAt(0) !== 60) return;
-  const next = value.charCodeAt(1);
-  if (next === 33) {
-    const code5 = value.charCodeAt(2);
-    if (code5 === 45) return 2;
-    if (code5 === 91) return 5;
-    if (asciiAlpha(code5)) return 4;
+  let index2 = 0;
+  let code4 = value.charCodeAt(index2);
+  while (code4 === 9 || code4 === 32) {
+    code4 = value.charCodeAt(++index2);
+  }
+  if (code4 !== 60) return;
+  code4 = value.charCodeAt(++index2);
+  if (code4 === 33) {
+    code4 = value.charCodeAt(++index2);
+    if (code4 === 45) return 2;
+    if (code4 === 91) return 5;
+    if (asciiAlpha(code4)) return 4;
     return;
   }
-  if (next === 63) return 3;
-  const closing = next === 47;
-  const start = closing ? 2 : 1;
-  let end = start;
-  let code4 = value.charCodeAt(end);
+  if (code4 === 63) return 3;
+  const closing = code4 === 47;
+  if (closing) code4 = value.charCodeAt(++index2);
   if (!asciiAlpha(code4)) return;
+  const start = index2;
   while (code4 === 45 || asciiAlphanumeric(code4)) {
-    code4 = value.charCodeAt(++end);
+    code4 = value.charCodeAt(++index2);
   }
-  const name = value.slice(start, end).toLowerCase();
+  const name = value.slice(start, index2).toLowerCase();
   if (!closing && code4 !== 47 && htmlRawNames.includes(name)) {
     return 1;
   }
@@ -70506,10 +70510,19 @@ function render(items, chosen, before, after) {
     const marker = sequence.charAt(0);
     const next = items[index2 + 1];
     const outsideBefore = previous3;
-    const outsideAfter = firstCharacter(
+    let outsideAfter = firstCharacter(
       next === void 0 ? after : typeof next === "string" ? next : chosen.get(next) || next.sequences[0]
     );
     const inside = render(item.children, chosen, sequence, sequence);
+    let end = inside.length;
+    while (end && inside[end - 1].value === "\\\n") end--;
+    const breaks = inside.splice(end);
+    if (breaks.length > 0) outsideAfter = "\\";
+    if (inside.length === 0) {
+      tokens.push(...breaks);
+      previous3 = "\n";
+      continue;
+    }
     const head = inside[0].value;
     const open2 = encodeInfo(
       outsideBefore.charCodeAt(outsideBefore.length - 1),
@@ -70528,11 +70541,13 @@ function render(items, chosen, before, after) {
       encode(tokens, false);
     }
     if (close.outside) encodeAfter = outsideAfter;
-    tokens.push({ value: sequence, attention: item }, ...inside, {
-      value: sequence,
-      attention: item
-    });
-    previous3 = sequence.charAt(sequence.length - 1);
+    tokens.push(
+      { value: sequence, attention: item },
+      ...inside,
+      { value: sequence, attention: item },
+      ...breaks
+    );
+    previous3 = breaks.length > 0 ? "\n" : sequence.charAt(sequence.length - 1);
   }
   return tokens;
 }
