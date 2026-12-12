@@ -33,7 +33,7 @@
     "esbuild": "^0.28.2",
     "escape-string-regexp": "^5.0.0",
     "file-url": "^4.0.0",
-    "octokit": "^5.0.6",
+    "octokit": "^5.0.7",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "puppeteer": "^26.0.0",
