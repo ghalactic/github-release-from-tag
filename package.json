@@ -36,7 +36,7 @@
     "octokit": "^5.0.7",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "puppeteer": "^26.0.0",
+    "puppeteer": "^26.1.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.2"
   }
