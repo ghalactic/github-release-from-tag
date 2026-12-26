@@ -75847,7 +75847,11 @@ var timestampTag = defineScalarTag("tag:yaml.org,2002:timestamp", {
   implicitFirstChars: [..."0123456789"],
   resolve: resolveYamlTimestamp,
   checkPattern: checkYamlTimestamp,
-  identify: (object) => object instanceof Date,
+  identify: (object) => {
+    if (!(object instanceof Date)) return false;
+    const year = object.getUTCFullYear();
+    return year >= 0 && year <= 9999;
+  },
   represent: (object) => object.toISOString()
 });
 var seqTag = defineSequenceTag("tag:yaml.org,2002:seq", {
@@ -77221,15 +77225,23 @@ function readDoubleQuotedScalar(state, nodeIndent, props) {
     }
     if (ch === 92) {
       simple = false;
+      const escapeStart = state.position;
       const escaped = state.input.charCodeAt(++state.position);
       if (isEol(escaped)) readFlowScalarBreak(state, nodeIndent);
       else if (isSimpleEscape(escaped)) state.position++;
       else {
         let hexLength = escapedHexLen(escaped);
+        let codePoint = 0;
         if (hexLength === 0) throwError(state, "unknown escape sequence");
         while (hexLength-- > 0) {
           state.position++;
-          if (fromHexCode(state.input.charCodeAt(state.position)) < 0) throwError(state, "expected hexadecimal character");
+          const digit = fromHexCode(state.input.charCodeAt(state.position));
+          if (digit < 0) throwError(state, "expected hexadecimal character");
+          codePoint = codePoint * 16 + digit;
+        }
+        if (codePoint > 1114111) {
+          state.position = escapeStart;
+          throwError(state, "expected a valid Unicode code point");
         }
         state.position++;
       }
@@ -83477,7 +83489,7 @@ mime-types/index.js:
    *)
 
 js-yaml/dist/js-yaml.mjs:
-  (*! js-yaml 5.6.0 https://github.com/nodeca/js-yaml @license MIT *)
+  (*! js-yaml 5.6.1 https://github.com/nodeca/js-yaml @license MIT *)
 
 content-type/dist/index.js:
   (*!
